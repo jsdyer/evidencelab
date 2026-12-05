@@ -52,3 +52,26 @@ test('includes the release link for public cases and omits it for local files',(
   assert.ok(evidenceBriefMarkdown('sample.pdf',[],url).includes(url));
   assert.ok(!evidenceBriefMarkdown('local.pdf',[]).includes('Public release record'));
 });
+
+import { evidenceBriefText } from '../web/analysis.mjs';
+import { bridgeCases, supportingRows } from '../web/cases.mjs';
+
+test('copy for email keeps a quote and personal note separate without Markdown fences', () => {
+  const text = evidenceBriefText('Minutes.pdf', [{page:4,quote:'Motion carried',note:'Follow up tomorrow'}]);
+  assert.ok(text.includes('Minutes.pdf, PDF p. 4\nExcerpt\nMotion carried\nMy note\nFollow up tomorrow'));
+  assert.ok(!text.includes('```'));
+  assert.ok(!text.includes('Public release record'));
+});
+
+test('two-page example requires both exact structure rows and ignores the page footer', () => {
+  const first = 'ANT068   MacDONALD BRIDGE (SOUTH RIVER)   Level 1   2019-07-26   3   1   Eastern';
+  const second = 'ANT068   MacDONALD BRIDGE (SOUTH RIVER)   Level 2   2015-12-08   5   1   Eastern';
+  const pages = new Map([[19,{text:first+' 18 Intended for Public Use'}]]);
+  assert.equal(supportingRows(bridgeCases.south,pages),null);
+  pages.set(20,{text:second.replace('ANT068','ANT999')});
+  assert.equal(supportingRows(bridgeCases.south,pages),null);
+  pages.set(20,{text:second});
+  assert.deepEqual([...supportingRows(bridgeCases.south,pages)],[[19,first],[20,second]]);
+  pages.set(20,{text:second+'\n'+second});
+  assert.equal(supportingRows(bridgeCases.south,pages),null);
+});

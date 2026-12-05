@@ -1,13 +1,18 @@
 {
   "id": "evidencelab",
   "title": "Evidence Lab",
-  "description": "Find the page that answers a question in a PDF and export its citation, excerpt and your notes.",
+  "description": "Find a passage in a long PDF and save the exact wording, page number and your note together. Try a public example or use your own file.",
   "category": "explorers",
   "tags": [
     "atip",
     "pdf",
     "documents",
-    "analysis"
+    "analysis",
+    "citations",
+    "excerpts",
+    "research notes",
+    "public disclosures",
+    "meeting minutes"
   ],
   "icon": "scan-text",
   "url": "/evidencelab/",
@@ -16,6 +21,13 @@
   "access": "browser",
   "data_info": {
     "mode": "local",
-    "detail": "Two guided questions use Nova Scotia’s 230-page 2020 bridge disclosure. You can also open a searchable PDF privately in your browser."
-  }
+    "detail": "Three worked examples use Nova Scotia’s 230-page bridge disclosure. Searchable PDFs you open stay in your browser."
+  },
+  "project_sitemap": true,
+  "use_cases": [
+    {
+      "path": "cite-a-pdf/",
+      "title": "How to cite a page in a long PDF"
+    }
+  ]
 }

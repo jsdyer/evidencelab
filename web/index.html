@@ -1,11 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; font-src 'self' blob: data:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'self'">
-  <meta name="description" content="Read and investigate disclosure PDFs privately in your browser. Find dates, section references and repeated pages. Collect cited excerpts in an evidence brief.">
-  <title>PDF Page Search and Citation Builder · CoolCode</title>
+  <meta name="description" content="Find the exact page behind a claim in a long PDF. Try a public disclosure, save passages with page numbers and copy a cited note into an email. Your PDF stays in your browser.">
+  <title>Evidence Lab · Find PDF passages and cite exact pages</title>
+  <meta property="og:title" content="Evidence Lab · Turn PDF passages into cited notes">
+  <meta property="og:description" content="Try a real two-page example or search your own report privately in your browser.">
+  <meta property="og:url" content="https://coolcode.ca/evidencelab/">
+  <meta property="og:type" content="website">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Evidence Lab","url":"https://coolcode.ca/evidencelab/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web browser","description":"Search a PDF, inspect dates and repeated pages, and collect passages with page citations and notes.","author":{"@type":"Person","name":"Jeffrey Dyer"},"offers":{"@type":"Offer","price":"0","priceCurrency":"CAD"}}</script>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 <script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
@@ -15,28 +20,48 @@
   <header class="mast"><div class="wrap"><a href="https://coolcode.ca/">CoolCode</a><span>Document research</span></div></header>
   <section class="hero">
     <div class="wrap hero-inner">
-      <div><div class="eyebrow">Disclosure PDFs</div><h1>Evidence Lab</h1><p class="lede">Answer a question from a long PDF and give someone the exact page that supports your answer. Keep the excerpt, your notes and the citation in one downloadable brief.</p></div>
-      <aside class="local"><strong>Files stay on this device</strong><p>The browser reads selectable PDF text. Image-only scans need a searchable text layer before they can be analyzed.</p></aside>
+      <div><div class="eyebrow">Find a passage · Keep its page number</div><h1>Evidence Lab</h1>
+        <p class="lede">Writing an email, complaint or article from a long PDF? Find the lines that support your point. Save them with your notes and page numbers so someone else can check the original.</p>
+        <div class="row actions"><a class="button primary" href="#example">Try a real example</a><a class="button" href="#drop">Use my PDF</a></div>
+      </div>
+      <aside class="local"><strong>What will I get?</strong><p>A short list of passages you choose, ready to paste into an email or save as a text file. The tool searches words and dates. You decide which lines support your claim.</p>
+        <p><a href="./cite-a-pdf/">See a finished example and how to make one</a></p>
+      </aside>
     </div>
   </section>
   <main class="wrap">
-    <section class="box" aria-labelledby="case-title">
-      <h2 id="case-title">Try a public-record question</h2>
-      <p>Nova Scotia released 230 pages of bridge inspection records in 2020. Pick a question to search three pages of the original PDF and check the source row.</p>
-      <div class="row"><label class="field grow">Research question<select id="case-choice"></select></label><button type="button" id="bridge-release" class="primary">Investigate this question · 3.8 MB</button></div>
-      <p class="muted">Open the matching page, select the lines you want to cite and choose <strong>Pin highlighted text</strong>. Your evidence brief collects those lines with the physical PDF page number.</p>
-      <p>A parliamentary committee asked what a tugboat contract challenge cost. Follow the exchange to the French reply on PDF page 2 in <a href="https://coolcode.ca/committeereceipt/#tugboat-legal-costs">Committee Receipt</a>.</p>
+    <section class="box" id="example" aria-labelledby="case-title">
+      <div class="row between"><div class="eyebrow">Try it without a file</div><a href="./cite-a-pdf/">How to cite a PDF page</a></div>
+      <h2 id="case-title">Find two dates in a 230-page disclosure</h2>
+      <p>Nova Scotia released these inspection records in 2020. Choose a bridge to see the relevant entries. Open a page to check the original or build a note from both rows.</p>
+      <div id="case-choice" class="row" role="group" aria-label="Choose a worked example"></div>
+      <div id="preview" aria-live="polite"></div>
+      <div class="row actions">
+        <button type="button" id="bridge-release" class="primary">Build my example brief</button>
+        <a id="example-link" href="#example">Link to this example</a>
+      </div>
+      <p class="muted">Building the brief opens the original PDF (3.8 MB), finds the matching lines and saves their exact text with page citations in this tab. The sample answers above were prepared by hand.</p>
+      <p class="source"><a href="https://openinformation.novascotia.ca/d/8psg-54u5">Release 2020-00906-TIR</a> · Historical inspection dates · <a href="https://www.novascotia.ca/copyright">© Crown copyright, Province of Nova Scotia</a></p>
+      <noscript><p>Enable JavaScript to search a PDF. You can still <a href="./cite-a-pdf/">read the worked example</a> or <a href="./2020-00906-TIR_PublicPackage.pdf">open the original PDF</a>.</p></noscript>
     </section>
     <section class="box" aria-label="Open a PDF">
       <div class="drop" id="drop">
         <h2>Use your own PDF</h2>
-        <p class="muted">Choose or drop a report, meeting record or disclosure with searchable text. Select a page range, search for a name or phrase and pin the pages you use.</p>
+        <p>Choose or drop a file with selectable text (up to 160 MB). We start with the first 25 pages. Extend the range to search more. Scanned images need text recognition first.</p>
         <div class="row">
           <input id="file" type="file" accept=".pdf,application/pdf" hidden>
           <button class="primary" id="choose" type="button">Choose PDF</button>
         </div>
+        <p class="privacy"><strong>Your document stays in this tab.</strong> Evidence Lab does not upload your PDF, password, searches or notes. Copy or download your work before reloading, closing the tab or opening another PDF. Check for private details before sharing an export.</p>
       </div>
-      <p class="muted">Built-in source · Release 2020-00906-TIR, a historical record of inspections. <a href="https://openinformation.novascotia.ca/d/8psg-54u5">Government of Nova Scotia release record</a> · <a href="https://www.novascotia.ca/copyright">© Crown copyright, Province of Nova Scotia</a></p>
+      <details class="ideas"><summary>When would I use this?</summary>
+        <ul>
+          <li><strong>A government response.</strong> Search for a contract number, collect the pages that mention it and keep the release link in your note.</li>
+          <li><strong>A complaint.</strong> Search correspondence for a promised deadline. Use the date index to find earlier mentions. Quote the exact wording in your follow-up.</li>
+          <li><strong>Meeting minutes.</strong> Find a motion by name and pin the page recording the vote. Check repeated pages before counting separate decisions.</li>
+        </ul>
+        <p>For another real example, open the <a href="https://coolcode.ca/committeereceipt/#tugboat-legal-costs">tugboat contract exchange in Committee Receipt</a>. Download the written reply and try citing the French passage about legal costs on PDF page 2.</p>
+      </details>
       <div id="password-row" class="row password-row" hidden>
         <label class="field">PDF password<input id="password" type="password" autocomplete="off"></label>
         <button id="unlock" type="button">Unlock</button>
@@ -44,10 +69,10 @@
       <p id="status" class="status" role="status">Ready to open a PDF.</p>
     </section>
     <div id="workbench" hidden>
-      <section class="box" aria-labelledby="document-name">
+      <section class="box" id="document" tabindex="-1" aria-labelledby="document-name">
         <div class="row between"><h2 id="document-name"></h2><a class="button" id="open-original" target="_blank" rel="noopener noreferrer">Open PDF</a></div>
         <details id="metadata"><summary>Document metadata</summary><dl id="metadata-list" class="details"></dl></details>
-        <div class="controls scan-controls">
+        <p>Analyze more pages to include them in every search below. Earlier pages stay searchable. The PDF viewer counts the cover as page 1.</p><div class="controls scan-controls">
           <label class="field">Start page<input id="start" type="number" min="1" value="1" required></label>
           <label class="field">End page<input id="end" type="number" min="1" value="1" required></label>
           <button type="button" class="primary" id="scan">Analyze pages</button>
@@ -57,12 +82,12 @@
         <p id="scan-status" role="status" class="status"></p>
       </section>
       <section id="results" hidden aria-labelledby="results-title">
-        <section class="box" id="case-result" hidden><h2 id="case-question"></h2><p id="case-finding"></p><p id="case-citation" class="muted"></p><button id="verify-case" type="button"></button></section>
+        <section class="box" id="case-result" hidden tabindex="-1"><h2 id="case-question"></h2><p id="case-finding"></p><p id="case-citation" class="muted"></p><div class="row"><a class="button primary" id="view-example-brief" href="#evidence-brief">See my brief</a><button id="verify-case" type="button"></button><button id="second-page" type="button" hidden></button></div></section>
         <div id="stats" class="stats" aria-label="Analysis counts"></div>
         <section class="box">
-          <div class="row between"><h2 id="results-title">Find evidence</h2><div class="row"><a class="button" id="brief-link" href="#evidence-brief">Evidence brief (0)</a><button id="export" type="button">Export findings (JSON)</button></div></div>
-          <div class="controls">
-            <label class="field grow">Search text or names<input id="search" type="search" placeholder="e.g. shoreline or Alice Morgan"></label>
+          <div class="row between"><h2 id="results-title">Find a passage</h2><div class="row"><a class="button" id="brief-link" href="#evidence-brief">Evidence brief (0)</a><button id="export" type="button">Export findings (JSON)</button></div></div>
+          <p>Type a name, phrase or reference number. Open a matching page and select the lines to keep. Pinning adds a page to your brief.</p><div class="controls">
+            <label class="field grow">Search text or names<input id="search" type="search" placeholder="Name, phrase or file number"></label>
             <label class="field">Page filter<select id="filter"><option value="all">All analyzed pages</option><option value="sections">Section references</option><option value="dates">Dated pages</option><option value="repeats">Repeated text</option><option value="empty">No extracted text</option><option value="saved">Saved notes</option><option value="pinned">Pinned pages</option></select></label>
           </div>
           <p id="page-status" class="status" role="status"></p>
@@ -73,10 +98,12 @@
           <div class="row between">
             <h2 id="brief-title">Evidence brief</h2>
             <div class="row">
+              <button id="copy-text" type="button" class="primary" disabled>Copy for email</button>
               <button id="copy-brief" type="button" disabled>Copy Markdown</button>
-              <button id="export-brief" type="button" disabled>Download Markdown</button>
+              <button id="export-brief" type="button" disabled>Save brief (.md)</button>
             </div>
           </div>
+          <p>Each entry cites the filename and PDF page. Open a page to add a note or change the excerpt. Copy the brief as plain text for an email or save a Markdown file you can open in a text editor. The original PDF stays separate.</p>
           <p id="brief-empty" class="muted">Pin a page to collect its citation here. Add an excerpt or research note in the page detail.</p>
           <p id="brief-status" class="muted" role="status"></p>
           <ol id="brief-pages" class="findings brief-pages"></ol>
@@ -101,9 +128,9 @@
       <button id="remove-excerpt" type="button" hidden>Remove excerpt</button>
     </div>
     <p id="excerpt-status" class="muted" role="status"></p>
-    <label class="field">Evidence note<textarea id="note" rows="3" maxlength="4000" placeholder="What did you find on this page?"></textarea></label>
+    <label class="field">Note for this page (pin the page to include this note in your brief)<textarea id="note" rows="3" maxlength="4000" placeholder="What did you find on this page?"></textarea></label>
     <div class="row note-controls"><button class="primary" id="save-note" type="button">Save note</button><p class="muted inline" id="note-status" role="status"></p></div>
   </dialog>
-  <footer class="footer"><div class="wrap"><span>CoolCode · Evidence Lab</span><span>PDF engine by <a href="https://mozilla.github.io/pdf.js/">Mozilla PDF.js</a> · <a href="./vendor/PDFJS-LICENSE">Apache 2.0</a></span> <a href="https://coolcode.ca/report/?tool=evidencelab" referrerpolicy="no-referrer">Report an issue</a></div></footer>
+  <footer class="footer"><div class="wrap"><span>CoolCode · Evidence Lab · By Jeffrey Dyer</span><span>PDF engine by <a href="https://mozilla.github.io/pdf.js/">Mozilla PDF.js</a> · <a href="./vendor/PDFJS-LICENSE">Apache 2.0</a></span> <a href="https://coolcode.ca/report/?tool=evidencelab" referrerpolicy="no-referrer">Report an issue</a></div></footer>
 </body>
 </html>

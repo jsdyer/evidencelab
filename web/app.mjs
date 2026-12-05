@@ -1,6 +1,6 @@
-import {bridgeCases,release} from './cases.mjs';
+import {bridgeCases,release,filename,supportingRows} from './cases.mjs';
 import { getDocument, GlobalWorkerOptions } from './vendor/pdf.mjs';
-import { analyzePage, collectFindings, evidenceBriefMarkdown, excerpt, extractPageText, normalize, pageCitation } from './analysis.mjs';
+import { analyzePage, collectFindings, evidenceBriefText, evidenceBriefMarkdown, excerpt, extractPageText, normalize, pageCitation } from './analysis.mjs';
 
 const $ = (id) => document.getElementById(id);
 const vendor = (path) => new URL(`./vendor/${path}`, import.meta.url).href;
@@ -28,6 +28,11 @@ let unlock;
 let scanning = false;
 let stopped = false;
 let activeCase;
+let caseKey = 'allain';
+
+function canReplace() {
+  return (!pinned.size && !notes.size) || confirm('Opening another PDF clears your pins and notes. Cancel to copy or download them first. Open another PDF?');
+}
 
 function formatNumber(value) {
   return value.toLocaleString('en-CA');
@@ -87,6 +92,12 @@ async function openFile(filePromise, initialRange = null, example = null) {
   $('search').value = example?.term || '';
   $('filter').value = 'all';
   renderBrief();
+  for (const id of ['metadata-list','dates','sections','repeats','stats']) $(id).replaceChildren();
+  $('document-name').textContent = '';
+  $('citation').textContent = '';
+  $('detail-text').textContent = '';
+  $('note').value = '';
+  $('pages').replaceChildren();
   setStatus('scan-status', '');
   setStatus('status', 'Opening PDF…');
 
@@ -123,11 +134,13 @@ async function openFile(filePromise, initialRange = null, example = null) {
     $('start').max = pdf.numPages;
     $('end').max = pdf.numPages;
     $('start').value = initialRange?.[0] ?? 1;
-    $('end').value = Math.min(initialRange?.[1] ?? pdf.numPages, pdf.numPages);
+    $('end').value = Math.min(initialRange?.[1] ?? 25, pdf.numPages);
     syncScanControls();
     $('workbench').hidden = false;
-    setStatus('status', `Opened ${formatNumber(pdf.numPages)} pages. Choose the range to analyze.`);
-    if (initialRange) await scan();
+    setStatus('status', `Opened ${formatNumber(pdf.numPages)} pages. Use the controls below to include more pages.`);
+    if (!example) $('document').focus();
+    await scan();
+    if (active !== version) return;
 
     const attributes = await opened.getMetadata().catch(() => ({}));
     if (active !== version) return;
@@ -210,7 +223,7 @@ async function scan() {
   const failures = all.filter(({ error }) => error).length;
   const messages = [
     stopped ? 'Analysis stopped.' : 'Analysis complete.',
-    `${formatNumber(all.length)} pages analyzed; ${formatNumber(withText)} with selectable text.`,
+    `${formatNumber(all.length)} pages analyzed, ${formatNumber(withText)} with selectable text.`,
   ];
   if (failures) messages.push(`${formatNumber(failures)} pages could not be read.`);
   if (all.length && !withText) messages.push('Try a copy with a searchable text layer.');
@@ -219,7 +232,7 @@ async function scan() {
   renderStats(all);
   renderIndexes();
   renderPages(true);
-  if (activeCase) showCaseFinding();
+
 }
 
 function renderStats(all) {
@@ -314,7 +327,7 @@ function renderPages(reset = false) {
   $('next').disabled = pageOffset + pageSize >= matches.length;
 }
 
-function showPage(number) {
+function showPage(number, preferredQuote = '') {
   const page = pages.get(number);
   if (!page) return;
   selectedPage = number;
@@ -329,6 +342,24 @@ function showPage(number) {
   pendingExcerpt = '';
   syncPinDetail();
   $('detail').showModal();
+  $('detail').scrollTop = 0;
+  const text = $('detail-text');
+  text.scrollTop = 0;
+  const quote = preferredQuote || pinned.get(number);
+  const query = normalize($('search').value);
+  let position = quote ? page.text.indexOf(quote) : -1;
+  let length = quote?.length || 0;
+  if (position < 0 && query && query.length <= 512) {
+    // Locate ordinary matches in the original, retaining the PDF line breaks.
+    const pattern = query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replaceAll(' ','\\s+');
+    const match = new RegExp(pattern,'iu').exec(page.text);
+    if (match) { position = match.index; length = match[0].length; }
+  }
+  if (position >= 0) {
+    const mark = element('mark',page.text.slice(position,position+length));
+    text.replaceChildren(page.text.slice(0,position),mark,page.text.slice(position+length));
+    text.scrollTop = mark.getBoundingClientRect().top-text.getBoundingClientRect().top-20;
+  }
 }
 
 function briefEntries() {
@@ -342,6 +373,7 @@ function renderBrief() {
   $('brief-link').textContent = `Evidence brief (${formatNumber(entries.length)})`;
   const hasEntries = entries.length > 0;
   $('brief-empty').hidden = hasEntries;
+  $('copy-text').disabled = !hasEntries;
   $('copy-brief').disabled = !hasEntries;
   $('export-brief').disabled = !hasEntries;
   setStatus('brief-status', '');
@@ -412,36 +444,108 @@ function exportFindings() {
 $('choose').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', () => {
   const [file] = $('file').files;
-  if (file) openFile(Promise.resolve(file));
+  if (file && canReplace()) openFile(Promise.resolve(file));
   $('file').value = '';
 });
-function showCaseFinding() {
-  const found = activeCase && pages.get(activeCase.page)?.searchable.includes(activeCase.term.toLowerCase());
-  $('case-result').hidden = !found;
-  if (!found) return;
-  $('case-question').textContent = activeCase.question;
-  $('case-finding').textContent = activeCase.finding;
-  $('case-citation').textContent = pageCitation(documentName, activeCase.page);
-  $('verify-case').textContent = 'Inspect PDF page ' + activeCase.page;
+function dateLabel(iso) {
+  return new Date(iso+'T00:00:00Z').toLocaleDateString('en-CA',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
 }
-$('verify-case').addEventListener('click', () => showPage(activeCase.page));
-for (const [key, example] of Object.entries(bridgeCases)) $('case-choice').add(new Option(example.question,key));
-$('bridge-release').addEventListener('click', async () => {
-  const example = bridgeCases[$('case-choice').value];
-  if (activeCase && pdf) {
-    activeCase = example;
-    $('search').value = example.term;
-    $('filter').value = 'all';
-    $('start').value = 2;
-    $('end').value = 4;
-    await scan();
-  } else {
-    await openFile(fetch('./2020-00906-TIR_PublicPackage.pdf').then(async response => {
-      if (!response.ok) throw Error('Could not load the bridge release. Download it from the release record and open it here.');
-      return new File([await response.blob()], '2020-00906-TIR_PublicPackage.pdf', {type:'application/pdf'});
-    }), [2,4], example);
+
+function selectExample(key) {
+  caseKey = Object.hasOwn(bridgeCases,key) ? key : 'allain';
+  const example = bridgeCases[caseKey];
+  for (const choice of $('case-choice').children) choice.setAttribute('aria-pressed',String(choice.value === caseKey));
+  $('example-link').href = '?example='+caseKey+'#example';
+  const rows = element('div','','sample-rows');
+  for (const [number,level,iso] of example.rows) {
+    const line = element('div','','sample-row');
+    const page = element('a','PDF page '+number+' ↗');
+    page.href = './'+filename+'#page='+number;
+    page.target = '_blank';
+    page.rel = 'noopener noreferrer';
+    page.setAttribute('aria-label','Open original PDF page '+number+' in another tab (3.8 MB)');
+    line.append(element('span',level+' inspection'),element('strong',dateLabel(iso)),page);
+    rows.append(line);
   }
-  if (activeCase === example && !$('case-result').hidden) $('case-result').scrollIntoView({block:'start'});
+  $('preview').replaceChildren(element('h3',example.question),
+    element('p',example.term+' · '+example.id,'source'),rows,element('p',example.finding));
+}
+
+for (const [key,example] of Object.entries(bridgeCases)) {
+  const choice = button(example.label,() => {
+    selectExample(key);
+    history.replaceState(null,'',$('example-link').href);
+  });
+  choice.value = key;
+  $('case-choice').append(choice);
+}
+const readSelection = () => selectExample(new URLSearchParams(location.search).get('example'));
+readSelection();
+window.addEventListener('popstate',readSelection);
+
+$('bridge-release').addEventListener('click', async () => {
+  const example = bridgeCases[caseKey];
+  if (scanning) {
+    $('scan-status').scrollIntoView({block:'center'});
+    return;
+  }
+  if (!activeCase && !canReplace()) return;
+  for (const choice of $('case-choice').children) choice.disabled = true;
+  $('bridge-release').disabled = true;
+  $('bridge-release').textContent = 'Finding the two rows…';
+  const expectedVersion = activeCase && pdf ? version : version+1;
+  try {
+    if (activeCase && pdf) {
+      activeCase = example;
+      $('case-result').hidden = true;
+      $('search').value = example.term;
+      $('filter').value = 'all';
+      $('start').value = example.range[0];
+      $('end').value = example.range[1];
+      await scan();
+    } else {
+      await openFile(fetch('./'+filename).then(async response => {
+        if (!response.ok) throw Error('Could not load the bridge release. Download it from the release record and open it here.');
+        return new File([await response.blob()],filename,{type:'application/pdf'});
+      }),example.range,example);
+    }
+    if (version !== expectedVersion) return;
+    if (!pdf) {
+      $('status').scrollIntoView({block:'center'});
+      return;
+    }
+    const rows = supportingRows(example,pages);
+    if (!rows) {
+      setStatus('status','Could not verify both rows. Try the example again or inspect the PDF directly.',true);
+      $('status').scrollIntoView({block:'center'});
+      return;
+    }
+    const numbers = [...rows.keys()];
+    let kept = false;
+    for (const [number,quote] of rows) {
+      if (pinned.get(number) && pinned.get(number) !== quote) kept = true;
+      else pinned.set(number,quote);
+    }
+    renderBrief();
+    renderPages(true);
+    $('case-question').textContent = 'Check the two matching rows';
+    $('case-finding').textContent = 'The search found both '+example.id+' inspection rows. Check the highlighted lines against the original table before quoting them. '+
+      (kept ? 'Your existing excerpts on these pages were kept.' : 'The example starts with the lines and page numbers pinned. You can edit the brief below.');
+    $('case-citation').textContent = numbers.map(n => pageCitation(documentName,n)).join(' · ');
+    $('verify-case').textContent = 'Inspect PDF page '+numbers[0];
+    $('verify-case').onclick = () => showPage(numbers[0],rows.get(numbers[0]));
+    $('second-page').hidden = numbers.length < 2;
+    if (numbers.length > 1) {
+      $('second-page').textContent = 'Inspect PDF page '+numbers[1];
+      $('second-page').onclick = () => showPage(numbers[1],rows.get(numbers[1]));
+    }
+    $('case-result').hidden = false;
+    $('case-result').focus();
+  } finally {
+    for (const choice of $('case-choice').children) choice.disabled = false;
+    $('bridge-release').disabled = false;
+    $('bridge-release').textContent = 'Build my example brief';
+  }
 });
 $('unlock').addEventListener('click', () => {
   if (!unlock) return;
@@ -463,7 +567,7 @@ $('drop').addEventListener('drop', (event) => {
   event.preventDefault();
   $('drop').classList.remove('active');
   const [file] = event.dataTransfer.files;
-  if (file) openFile(Promise.resolve(file));
+  if (file && canReplace()) openFile(Promise.resolve(file));
 });
 
 $('scan').addEventListener('click', scan);
@@ -491,7 +595,7 @@ $('save-note').addEventListener('click', () => {
   const value = $('note').value.trim();
   if (value) notes.set(selectedPage, value);
   else notes.delete(selectedPage);
-  $('note-status').textContent = value ? 'Saved for this session.' : 'Note cleared.';
+  $('note-status').textContent = value ? (pinned.has(selectedPage) ? 'Saved in the brief for this session.' : 'Saved for this session. Pin this page to include the note in your brief.') : 'Note cleared.';
   renderBrief();
   renderPages();
 });
@@ -528,11 +632,11 @@ $('detail-text').addEventListener('pointerdown', () => {
 $('export-brief').addEventListener('click', () => {
   if (pinned.size) downloadReport(evidenceBriefMarkdown(documentName, briefEntries(), activeCase ? release : undefined), 'text/markdown;charset=utf-8', 'evidence-brief.md');
 });
-$('copy-brief').addEventListener('click', async () => {
+for (const [id,format] of [['copy-brief',evidenceBriefMarkdown],['copy-text',evidenceBriefText]]) $(id).addEventListener('click', async () => {
   if (!pinned.size) return;
   const active = version;
   try {
-    await navigator.clipboard.writeText(evidenceBriefMarkdown(documentName, briefEntries(), activeCase ? release : undefined));
+    await navigator.clipboard.writeText(format(documentName, briefEntries(), activeCase ? release : undefined));
     if (active === version) setStatus('brief-status', 'Evidence brief copied.');
   } catch {
     if (active === version) setStatus('brief-status', 'Clipboard unavailable. Download the brief instead.', true);

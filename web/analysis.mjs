@@ -108,3 +108,15 @@ export function evidenceBriefMarkdown(filename, entries, releaseUrl) {
   }
   return parts.join('\n\n') + '\n';
 }
+
+export function evidenceBriefText(filename, entries, releaseUrl) {
+  const parts = ['Source PDF · ' + filename];
+  if (releaseUrl) parts.push('Public release record · ' + releaseUrl);
+  for (const { page, quote, note } of entries) {
+    const lines = [pageCitation(filename, page)];
+    if (quote) lines.push('Excerpt', quote);
+    if (note) lines.push('My note', note);
+    parts.push(lines.join('\n'));
+  }
+  return parts.join('\n\n') + '\n';
+}
